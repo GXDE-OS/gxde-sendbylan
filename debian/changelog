@@ -1,3 +1,12 @@
+gxde-sendbylan (2.1.2) UNRELEASED; urgency=medium
+
+  [ shenmo ]
+  * Wayland 下主窗口与报错/警告提示框居中到当前屏幕；此前使用的
+    moveToCenter 只调用 QWidget::move，Wayland 下不生效
+  * 新增 gxde-bernese 依赖，通过 org_kde_plasma_shell 设置窗口位置
+
+ -- shenmo <shenmo@spark-app.store>  Sun, 20 Dec 2026 03:15:00 +0800
+
 gxde-sendbylan (2.1.1) UNRELEASED; urgency=medium
 
   [ shenmo ]

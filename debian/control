@@ -12,7 +12,8 @@ Build-Depends:
  qt6-tools-dev,
  libdtk6gui-dev,
  cmake, 
- qt6-svg-dev
+ qt6-svg-dev,
+ libgxde-bernese-qt6-dev (>= 1.0.3-gxde6)
 Standards-Version: 4.6.2
 Homepage: https://gitee.com/GXDE-OS/gxde-sendbylan
 

@@ -9,6 +9,9 @@ find_package(Qt6 REQUIRED COMPONENTS Core Widgets Network Svg DBus)
 
 find_package(Dtk6 REQUIRED Core)
 
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GXDE_BERNESE REQUIRED IMPORTED_TARGET gxde-bernese-qt6)
+
 set(CMAKE_PREFIX_PATH "/usr/lib/x86_64-linux-gnu/cmake/Dtk2widget" ${CMAKE_PREFIX_PATH})
 find_package(Dtk2widget REQUIRED)
 
@@ -87,7 +90,13 @@ target_link_libraries(gxde-sendbylan PRIVATE
     Qt6::DBus
     ${Dtk2widget_LIBRARIES}
     Dtk6::Core
+    PkgConfig::GXDE_BERNESE
 )
+
+# gxde-bernese 依赖的 libEGL 在 GXDE 会话里由兼容库提供，其 Wayland 符号在
+# 链接时可能尚未由 wayland-client 提供；不要把共享库里的这类未解析符号当成
+# 可执行文件的链接错误。
+target_link_options(gxde-sendbylan PRIVATE -Wl,--allow-shlib-undefined)
 
 set(BINDIR "/opt/gxde-sendbylan" CACHE PATH "Install directory for binaries")
 
