@@ -1,3 +1,12 @@
+gxde-sendbylan (2.1.3) UNRELEASED; urgency=medium
+
+  [ shenmo ]
+  * 端口被占用时自动从设置端口往后尝试空闲端口（最多 50 个），全部不可用
+    时报错；界面提示实际使用的端口
+  * 在设置里修改端口后会从新端口重新探测
+
+ -- shenmo <shenmo@spark-app.store>  Sun, 20 Dec 2026 10:35:00 +0800
+
 gxde-sendbylan (2.1.2) UNRELEASED; urgency=medium
 
   [ shenmo ]

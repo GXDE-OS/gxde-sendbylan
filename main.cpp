@@ -124,6 +124,16 @@ int main(int argc, char *argv[])
         return 0;
     }
 
+    // 默认端口被占用时依次往后尝试，达到尝试上限仍不可用则报错
+    QString portError;
+    if (!SBL::ensurePort(&portError)) {
+        const QString warning = SBL::warningText();
+        if (!warning.isEmpty() && !portError.contains(warning))
+            portError += QLatin1Char('\n') + warning;
+        showCenteredMessageBox(QMessageBox::Critical, "无法启动共享", portError);
+        return 0;
+    }
+
     // 启动脚本由主窗口负责执行（见 widget.cpp），这里先按当前设置写好
     SBL::writeLauncherScript(folderPath);
 

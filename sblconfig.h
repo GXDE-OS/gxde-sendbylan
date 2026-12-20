@@ -8,6 +8,7 @@
 #include <QNetworkInterface>
 #include <QString>
 #include <QStringList>
+#include <QTcpServer>
 #include <QTextStream>
 
 #include <unistd.h>
@@ -47,10 +48,93 @@ inline void writeValue(const QString &key, const QString &value)
     out << value;
 }
 
-/* 共享端口，默认 8080（与旧版本一致） */
+/* 一个分享最多从配置端口往后尝试这么多个端口，全被占用则报错 */
+inline constexpr int kPortFallbackAttempts = 50;
+
+/* 本次运行实际使用的端口；0 表示还没选过 */
+inline int &activePort()
+{
+    static int value = 0;
+    return value;
+}
+
+/* 设置里配置的端口，默认 8080（与旧版本一致），非法值回退到 8080 */
+inline int configuredPort()
+{
+    bool ok = false;
+    const int value = readValue("port", "8080").toInt(&ok);
+    if (!ok || value < 1 || value > 65535)
+        return 8080;
+    return value;
+}
+
+/* 共享端口：优先使用本次探测到的可用端口，否则使用配置端口 */
 inline QString port()
 {
-    return readValue("port", "8080");
+    return QString::number(activePort() > 0 ? activePort() : configuredPort());
+}
+
+/*
+ * 从配置端口开始依次探测空闲端口，直到能监听或达到尝试上限。
+ * 只把 AddressInUseError 当作“端口被占用”继续往后试；权限不足等其它错误
+ * 直接返回，避免把需要 root 的端口误报成被占用。
+ */
+inline bool choosePort(QString *errorMessage = nullptr)
+{
+    const int start = configuredPort();
+    const int last = qMin(65535, start + kPortFallbackAttempts - 1);
+
+    for (int candidate = start; candidate <= last; ++candidate) {
+        QTcpServer probe;
+        if (probe.listen(QHostAddress::AnyIPv4, static_cast<quint16>(candidate))) {
+            activePort() = candidate;
+            return true;
+        }
+
+        const QAbstractSocket::SocketError error = probe.serverError();
+        if (error != QAbstractSocket::AddressInUseError) {
+            activePort() = 0;
+            if (errorMessage) {
+                *errorMessage = QStringLiteral("无法监听端口 %1：%2")
+                        .arg(candidate)
+                        .arg(probe.errorString());
+            }
+            return false;
+        }
+    }
+
+    activePort() = 0;
+    if (errorMessage) {
+        *errorMessage = start == last
+                ? QStringLiteral("端口 %1 已被占用，无法启动共享服务。").arg(start)
+                : QStringLiteral("端口 %1–%2 均已被占用，无法启动共享服务。")
+                      .arg(start).arg(last);
+    }
+    return false;
+}
+
+/* 还没选过端口时探测一次；本次运行已经选过则直接复用 */
+inline bool ensurePort(QString *errorMessage = nullptr)
+{
+    if (activePort() > 0)
+        return true;
+    return choosePort(errorMessage);
+}
+
+/* 重新读取设置后调用，下次 ensurePort 会从新的配置端口重新探测 */
+inline void resetPort()
+{
+    activePort() = 0;
+}
+
+/* 端口发生回退时给界面的提示，没有回退返回空字符串 */
+inline QString portNotice()
+{
+    if (activePort() > 0 && activePort() != configuredPort()) {
+        return QStringLiteral("设置的端口 %1 已被占用，已改用 %2。")
+                .arg(configuredPort()).arg(activePort());
+    }
+    return QString();
 }
 
 /* 共享协议：http（默认，与原行为一致）、webdav（可挂载）、smb */
@@ -139,11 +223,19 @@ inline bool writeLauncherScript(const QString &folderPath)
     return true;
 }
 
-inline void startServer(const QString &folderPath)
+inline bool startServer(const QString &folderPath, QString *errorMessage = nullptr)
 {
-    if (!writeLauncherScript(folderPath))
-        return;
+    if (!ensurePort(errorMessage))
+        return false;
+    if (!writeLauncherScript(folderPath)) {
+        if (errorMessage) {
+            *errorMessage = QStringLiteral("无法写入启动脚本 %1。")
+                    .arg(QStringLiteral(SBL_LAUNCHER_SCRIPT));
+        }
+        return false;
+    }
     system((QStringLiteral(SBL_LAUNCHER_SCRIPT) + " &").toUtf8().constData());
+    return true;
 }
 
 /* 只结束本程序启动的 server.py，避免像旧版本那样 pkill 掉系统里所有 python 进程 */

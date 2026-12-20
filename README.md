@@ -20,12 +20,13 @@
 
     高级设置里可以修改端口、共享方式（网页 / 网页+WebDAV / SMB）、是否允许接收端上传、
     SMB 共享名以及开机自启动。
+    设置的端口被占用时会自动往后尝试空闲端口（最多 50 个），仍不可用时会提示报错。
 
 ---
 ## 开发平台和依赖说明
     开发平台：GXDE 15.13
 
-    依赖：dde-file-manager,gxde-file-manager,python3
+    依赖：dde-file-manager,gxde-file-manager,python3,gxde-bernese
 
     可选依赖：python3-impacket（SMB 共享方式需要，Debian/GXDE 下 sudo apt install python3-impacket）
 

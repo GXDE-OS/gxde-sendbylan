@@ -10,6 +10,7 @@
 #include <QMenu>
 #include <QDesktopServices>
 #include <QDir>
+#include <QMessageBox>
 
 Widget::Widget(const QString &folder, QWidget *parent) :
     QWidget(parent),
@@ -57,6 +58,9 @@ void Widget::refreshAddress()
     const QString warning = SBL::warningText();
     if (!warning.isEmpty())
         hint += "\n" + warning;
+    const QString portNotice = SBL::portNotice();
+    if (!portNotice.isEmpty())
+        hint += "\n" + portNotice;
 
     ui->label_2->setText(hint);
     ip_address = SBL::shareUrl(address, folderPath);
@@ -130,6 +134,9 @@ void Widget::on_pushButton_openlink_clicked()
 void Widget::reloadSettings()
 {
     stopServer();
-    SBL::startServer(folderPath);
+    SBL::resetPort();
+    QString error;
+    if (!SBL::startServer(folderPath, &error))
+        QMessageBox::critical(this, "无法启动共享", error);
     refreshAddress();
 }
